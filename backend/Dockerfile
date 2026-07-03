@@ -16,8 +16,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 # Copy ONLY requirements first, then install. Docker caches this layer, so
 # changing app code later doesn't reinstall dependencies every build.
+# (pip/wheel upgraded first: the image ships old versions with known CVEs.)
 COPY requirements.txt .
-RUN pip install -r requirements.txt
+RUN pip install --upgrade pip wheel && pip install -r requirements.txt
 
 # Now copy the application code.
 COPY . .

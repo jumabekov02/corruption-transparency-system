@@ -8,6 +8,7 @@ from app.core.security import create_access_token, verify_password
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.auth import Token, UserRead
+from app.services.audit import log_action
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -27,6 +28,8 @@ def login(
             detail="Incorrect email or password",
         )
     token = create_access_token(subject=user.id, role=user.role.value)
+    log_action(db, action="login", user_id=user.id)
+    db.commit()
     return Token(access_token=token, role=user.role, user_id=user.id)
 
 

@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import require_admin
@@ -73,5 +74,13 @@ def delete_department(
     if department is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Department not found")
     db.delete(department)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        # Referenced by tenders — deleting would orphan public records.
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Department has tenders and cannot be deleted",
+        )
     # 204 No Content => successful, nothing to return.

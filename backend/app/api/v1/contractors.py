@@ -79,4 +79,12 @@ def delete_contractor(
     if contractor is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Contractor not found")
     db.delete(contractor)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        # Referenced by bids/contracts/users — part of the public record.
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Contractor has bids, contracts or users and cannot be deleted",
+        )

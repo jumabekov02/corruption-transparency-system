@@ -1,0 +1,62 @@
+@startuml component
+title Component / Layered Architecture (backend)
+
+skinparam shadowing false
+skinparam componentStyle rectangle
+
+package "Frontend (React)" {
+  [Pages / Components]
+  [AuthContext]
+  [axios API client]
+}
+
+package "Backend (FastAPI)" {
+  package "API routers (api/v1)" {
+    [auth]
+    [tenders]
+    [bids]
+    [contracts]
+    [dashboard]
+    [departments]
+    [contractors]
+  }
+  package "Services" {
+    [awarding.py\n(C1+C2)]
+    [awarding_db.py]
+    [risk_engine.py\n(D4+C3)]
+    [risk_engine_db.py]
+    [ml_anomaly.py\n(IsolationForest)]
+  }
+  package "Core" {
+    [config]
+    [security (JWT)]
+    [deps (role guards)]
+  }
+  package "Data" {
+    [SQLAlchemy models]
+    [Alembic migrations]
+    [session / Base]
+  }
+}
+
+database "PostgreSQL" as DB
+
+[axios API client] --> [auth] : HTTPS/JSON
+[axios API client] --> [contracts]
+[axios API client] --> [tenders]
+
+[tenders] --> [awarding_db.py]
+[awarding_db.py] --> [awarding.py]
+[contracts] --> [risk_engine_db.py]
+[risk_engine_db.py] --> [risk_engine.py]
+[risk_engine_db.py] --> [ml_anomaly.py]
+
+[auth] --> [security (JWT)]
+[tenders] ..> [deps (role guards)]
+[contracts] ..> [deps (role guards)]
+
+[awarding_db.py] --> [SQLAlchemy models]
+[risk_engine_db.py] --> [SQLAlchemy models]
+[SQLAlchemy models] --> DB
+
+@enduml

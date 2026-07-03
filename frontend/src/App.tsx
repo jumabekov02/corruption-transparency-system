@@ -1,27 +1,37 @@
-import { useEffect, useState } from "react";
+import { Route, Routes } from "react-router-dom";
 
-// Vite exposes env vars prefixed with VITE_ via import.meta.env.
-const API = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";
+import { RequireAdmin } from "./auth/RequireAdmin";
+import { Layout } from "./components/Layout";
+import Admin from "./pages/Admin";
+import Contracts from "./pages/Contracts";
+import ContractDetail from "./pages/ContractDetail";
+import Dashboard from "./pages/Dashboard";
+import Home from "./pages/Home";
+import Login from "./pages/Login";
+import TenderDetail from "./pages/TenderDetail";
+import Tenders from "./pages/Tenders";
 
 export default function App() {
-  // "state" = a value React re-renders when it changes.
-  const [status, setStatus] = useState<string>("checking…");
-
-  // Runs once after the page first renders: call the backend and show the result.
-  useEffect(() => {
-    fetch(`${API}/health`)
-      .then((res) => res.json())
-      .then((data) => setStatus(data.status))
-      .catch(() => setStatus("backend unreachable"));
-  }, []);
-
   return (
-    <main className="page">
-      <h1>Public Procurement Risk Monitoring</h1>
-      <p>Frontend skeleton is running.</p>
-      <p>
-        Backend health: <strong>{status}</strong>
-      </p>
-    </main>
+    <Routes>
+      <Route element={<Layout />}>
+        <Route path="/" element={<Home />} />
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/contracts" element={<Contracts />} />
+        <Route path="/contracts/:id" element={<ContractDetail />} />
+        <Route path="/tenders" element={<Tenders />} />
+        <Route path="/tenders/:id" element={<TenderDetail />} />
+        <Route
+          path="/admin"
+          element={
+            <RequireAdmin>
+              <Admin />
+            </RequireAdmin>
+          }
+        />
+        <Route path="*" element={<Home />} />
+      </Route>
+    </Routes>
   );
 }

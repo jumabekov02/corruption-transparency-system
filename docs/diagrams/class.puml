@@ -1,0 +1,137 @@
+@startuml class
+title Domain Class Diagram (as implemented)
+
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide circle
+
+enum Role {
+  CITIZEN
+  CONTRACTOR
+  ANALYST
+  ADMIN
+}
+enum TenderStatus {
+  DRAFT
+  OPEN
+  CLOSED
+  AWARDED
+  VOID
+}
+enum BidStatus {
+  SUBMITTED
+  WITHDRAWN
+  ADMITTED
+  EXCLUDED
+}
+enum ContractStatus {
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+enum IndicatorType {
+  SINGLE_BIDDER
+  REPEATED_WINNER
+  BUDGET_OVERRUN
+  DELAY
+  PRICE_ANOMALY
+}
+enum RiskBand {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+class User {
+  +id : int
+  +email : str <<unique>>
+  -hashed_password : str
+  +role : Role
+  +is_active : bool
+  +created_at : datetime
+}
+class Department {
+  +id : int
+  +name : str
+  +region : str?
+}
+class Contractor {
+  +id : int
+  +name : str
+  +vat_id : str <<unique>>
+  +country : str
+  +registration_date : date?
+}
+class Tender {
+  +id : int
+  +external_id : str <<unique>>
+  +title : str
+  +estimated_value : Decimal
+  +published_at : datetime?
+  +closing_at : datetime?
+  +status : TenderStatus
+  +w_price : int
+  +w_time : int
+  +w_quality : int
+  +awarded_at : datetime?
+  +award_trace : jsonb?
+}
+class Bid {
+  +id : int
+  +price : Decimal
+  +delivery_days : int
+  +quality_score : int?
+  +status : BidStatus
+  +submitted_at : datetime
+  +norm_price : float?
+  +norm_time : float?
+  +norm_quality : float?
+  +weighted_total : float?
+  +rank : int?
+  +is_anomalous_low : bool
+  +exclusion_reason : str?
+}
+class Contract {
+  +id : int
+  +awarded_value : Decimal
+  +final_cost : Decimal?
+  +start_date : date?
+  +planned_end : date?
+  +actual_end : date?
+  +status : ContractStatus
+}
+class Indicator {
+  +id : int
+  +type : IndicatorType
+  +score : int
+  +explanation : str?
+}
+class RiskScore {
+  +contract_id : int <<PK,FK>>
+  +total_score : int
+  +band : RiskBand
+  +computed_at : datetime
+  +components : jsonb?
+  +explanation : str?
+}
+class Log {
+  +id : int
+  +action : str
+  +target_type : str?
+  +target_id : int?
+  +timestamp : datetime
+  +payload : jsonb?
+}
+
+User "1" o-- "0..1" Contractor : (contractor role)
+Department "1" o-- "0..*" Tender
+Tender "1" -- "0..*" Bid
+Contractor "1" o-- "0..*" Bid
+Tender "1" -- "0..1" Contract
+Tender "1" ..> "0..1" Bid : winning_bid
+Contractor "1" o-- "0..*" Contract
+Contract "1" -- "0..*" Indicator
+Contract "1" -- "1" RiskScore
+User "1" -- "0..*" Log
+
+@enduml

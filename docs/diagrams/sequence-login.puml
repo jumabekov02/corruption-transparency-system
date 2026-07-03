@@ -1,0 +1,27 @@
+@startuml sequence-login
+title Sequence — Login (JWT)
+
+actor User
+participant "Frontend\n(AuthContext)" as FE
+participant "POST /auth/login\n(auth router)" as API
+participant "security.py" as SEC
+database PostgreSQL as DB
+
+User -> FE : enter email + password
+FE -> API : form { username=email, password }
+API -> DB : SELECT user WHERE email = ?
+DB --> API : user row
+API -> SEC : verify_password(plain, hashed)
+alt valid
+  SEC --> API : true
+  API -> SEC : create_access_token(user.id, role)
+  SEC --> API : signed JWT
+  API --> FE : 200 { access_token, role, user_id }
+  FE -> FE : store token+role in localStorage
+  FE --> User : redirect to /contracts
+else invalid
+  API --> FE : 401 "Incorrect email or password"
+  FE --> User : show error
+end
+
+@enduml

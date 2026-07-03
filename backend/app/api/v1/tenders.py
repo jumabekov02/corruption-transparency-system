@@ -11,6 +11,7 @@ from app.models.enums import TenderStatus
 from app.models.tender import Tender
 from app.models.user import User
 from app.schemas.tender import TenderCreate, TenderRead, TenderUpdate
+from app.services.audit import log_action
 from app.services.awarding_db import close_and_award
 
 router = APIRouter(prefix="/tenders", tags=["tenders"])
@@ -25,7 +26,7 @@ def list_tenders(db: Session = Depends(get_db)):
 def create_tender(
     payload: TenderCreate,
     db: Session = Depends(get_db),
-    _admin: User = Depends(require_admin),
+    admin: User = Depends(require_admin),
 ):
     tender = Tender(**payload.model_dump())
     db.add(tender)
@@ -39,6 +40,8 @@ def create_tender(
             detail="Duplicate external_id or unknown department_id",
         )
     db.refresh(tender)
+    log_action(db, action="tender_create", user_id=admin.id, target_type="tender", target_id=tender.id)
+    db.commit()
     return tender
 
 
@@ -60,6 +63,13 @@ def update_tender(
     tender = db.get(Tender, tender_id)
     if tender is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tender not found")
+    # Fairness: once published, the rules of the game (value, weights, deadline)
+    # are frozen — otherwise the recorded award decision could be invalidated.
+    if tender.status != TenderStatus.draft:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"A tender can only be edited in draft status (current: '{tender.status.value}')",
+        )
     for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(tender, field, value)
     db.commit()
@@ -76,6 +86,11 @@ def delete_tender(
     tender = db.get(Tender, tender_id)
     if tender is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tender not found")
+    if tender.status != TenderStatus.draft:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Only a draft tender can be deleted (published tenders are part of the public record)",
+        )
     db.delete(tender)
     db.commit()
 
@@ -84,7 +99,7 @@ def delete_tender(
 def publish_tender(
     tender_id: int,
     db: Session = Depends(get_db),
-    _admin: User = Depends(require_admin),
+    admin: User = Depends(require_admin),
 ):
     """Lifecycle action: move a tender from DRAFT to OPEN so contractors can bid."""
     tender = db.get(Tender, tender_id)
@@ -97,6 +112,7 @@ def publish_tender(
         )
     tender.status = TenderStatus.open
     tender.published_at = datetime.now(timezone.utc)
+    log_action(db, action="tender_publish", user_id=admin.id, target_type="tender", target_id=tender_id)
     db.commit()
     db.refresh(tender)
     return tender
@@ -106,7 +122,7 @@ def publish_tender(
 def close_tender(
     tender_id: int,
     db: Session = Depends(get_db),
-    _admin: User = Depends(require_admin),
+    admin: User = Depends(require_admin),
 ):
     """Lifecycle action: close an OPEN tender, run the awarding engine (C1+C2),
     and create the resulting Contract (or void the tender if no bid qualifies)."""
@@ -118,4 +134,10 @@ def close_tender(
             status_code=status.HTTP_409_CONFLICT,
             detail=f"Only an open tender can be closed (current status: '{tender.status.value}')",
         )
-    return close_and_award(db, tender)
+    result = close_and_award(db, tender)
+    log_action(
+        db, action="tender_close", user_id=admin.id, target_type="tender",
+        target_id=tender_id, payload={"outcome": result.status.value},
+    )
+    db.commit()
+    return result

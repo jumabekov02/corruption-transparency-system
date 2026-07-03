@@ -1,0 +1,40 @@
+@startuml activity-awarding
+title Activity — Awarding engine (C1 + C2)
+
+start
+:Load admitted bids for the tender;
+if (no bids?) then (yes)
+  :set tender VOID;
+  stop
+endif
+
+partition "C2 — abnormally-low screening" {
+  if (>= 5 bids?) then (no)
+    :skip screening\n(record reason);
+  else (yes)
+    :compute discount per bid;
+    :taglio delle ali\n(trim top & bottom 10%);
+    :mean M, spread S of trimmed set;
+    :threshold = M + k·S;
+    :flag bids with discount > threshold;
+    :exclude flagged bids;
+  endif
+}
+
+if (any admitted bids left?) then (no)
+  :set tender VOID;
+  stop
+endif
+
+partition "C1 — MEAT ranking" {
+  :normalize price / time (best=100)\nand quality per bid;
+  :weighted_total = Σ(w·norm) / Σw;
+  :rank desc; tie-break lower price,\nthen earlier submission;
+}
+
+:winner = rank 1;
+:persist per-bid scores + exclusions\n(the award_trace);
+:set tender AWARDED, winning_bid_id;
+:create Contract from the winning bid;
+stop
+@enduml

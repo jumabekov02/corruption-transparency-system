@@ -1,0 +1,61 @@
+@startuml use-case
+title Public Procurement Risk Monitoring — Use Cases
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+actor "Public visitor\n(Citizen)" as Citizen
+actor "Contractor\n(Bidder)" as Contractor
+actor "Analyst /\nAuditor" as Analyst
+actor Admin
+actor System <<system>>
+
+rectangle "Procurement Risk Monitoring System" {
+  usecase "Browse contracts"          as UC_Browse
+  usecase "Filter by risk"            as UC_Filter
+  usecase "View risk breakdown\n(explanations)" as UC_Explain
+  usecase "View dashboard"            as UC_Dash
+  usecase "Browse tenders & bids"     as UC_Tenders
+
+  usecase "Login (JWT)"               as UC_Login
+  usecase "Submit / withdraw bid"     as UC_Bid
+
+  usecase "Create tender"             as UC_CreateT
+  usecase "Publish tender"            as UC_Publish
+  usecase "Close tender & award"      as UC_Close
+  usecase "Simulate bids"             as UC_Sim
+  usecase "Recompute risk"            as UC_Recompute
+  usecase "Manage data (CRUD)"        as UC_Manage
+
+  usecase "Run awarding engine\n(C1 + C2)" as UC_Award
+  usecase "Score contract risk\n(D4 + ML + C3)" as UC_Score
+}
+
+Citizen --> UC_Browse
+Citizen --> UC_Filter
+Citizen --> UC_Explain
+Citizen --> UC_Dash
+Citizen --> UC_Tenders
+
+Contractor --> UC_Login
+Contractor --> UC_Bid
+
+Analyst --> UC_Login
+Admin --> UC_Login
+Admin --> UC_CreateT
+Admin --> UC_Publish
+Admin --> UC_Close
+Admin --> UC_Sim
+Admin --> UC_Recompute
+Admin --> UC_Manage
+
+UC_Close ..> UC_Award : <<include>>
+UC_Recompute ..> UC_Score : <<include>>
+System --> UC_Award
+System --> UC_Score
+
+Analyst --|> Citizen
+Admin --|> Analyst
+
+@enduml

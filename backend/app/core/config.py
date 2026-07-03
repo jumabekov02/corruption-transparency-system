@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     backend_cors_origins: str = "http://localhost:5173"
 
     # --- JWT authentication ---
+    # The default is a sentinel: startup REFUSES to run with it (see below),
+    # so a missing JWT_SECRET_KEY env var can never silently ship a known secret.
     jwt_secret_key: str = "dev-only-change-me-in-production"
     jwt_algorithm: str = "HS256"
     jwt_access_token_expire_minutes: int = 60
@@ -39,7 +41,15 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     """Read settings once and cache them, so we don't re-parse env on every call."""
-    return Settings()
+    s = Settings()
+    # Fail fast: tokens signed with a publicly-known secret would be forgeable.
+    if s.jwt_secret_key == "dev-only-change-me-in-production":
+        raise RuntimeError(
+            "JWT_SECRET_KEY is not configured — refusing to start with the known "
+            "default. Generate one with: python -c \"import secrets;print(secrets.token_hex(32))\" "
+            "and set it in .env"
+        )
+    return s
 
 
 settings = get_settings()

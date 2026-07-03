@@ -1,0 +1,34 @@
+@startuml sequence-risk-scoring
+title Sequence — Recompute contract risk (D4 + ML + C3)
+
+actor Admin
+participant "POST /admin/risk/recompute\n(contracts router)" as API
+participant "recompute_all\n(risk_engine_db)" as GLUE
+participant "ml_anomaly.py\n(IsolationForest)" as ML
+participant "risk_engine.py\n(D4 + fuse)" as ENGINE
+database PostgreSQL as DB
+
+Admin -> API : recompute (admin)
+API -> GLUE : recompute_all(db)
+GLUE -> DB : SELECT all contracts
+
+loop each contract
+  GLUE -> DB : gather context\n(bid count, dept peers, win count)
+  GLUE -> GLUE : build_feature_row(ctx)
+end
+
+GLUE -> ML : fit_and_score(all feature rows)
+ML -> ML : StandardScaler -> IsolationForest\n-> anomaly score [0,1]
+ML --> GLUE : ml_scores[]
+
+loop each contract
+  GLUE -> ENGINE : compute_indicators(ctx)   ' D4
+  ENGINE --> GLUE : IndicatorResult[]
+  GLUE -> ENGINE : fuse(indicators, ml_score, award_flags)  ' C3
+  ENGINE --> GLUE : RiskOutcome(score, band, components)
+  GLUE -> DB : REPLACE Indicator rows + RiskScore
+end
+GLUE --> API : count
+API --> Admin : 200 { recomputed }
+
+@enduml

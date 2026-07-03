@@ -1,0 +1,42 @@
+@startuml deployment
+title Deployment — Docker Compose
+
+skinparam shadowing false
+
+node "Developer host" {
+  node "Docker Engine" {
+    node "frontend\n(node:20-alpine)" as FE {
+      artifact "Vite dev server"
+      artifact "React 18 + TS"
+      artifact "Recharts"
+    }
+    node "backend\n(python:3.11-slim)" as BE {
+      artifact "Uvicorn / FastAPI"
+      artifact "Awarding engine (C1/C2)"
+      artifact "Risk engine (D4/C3)"
+      artifact "Isolation Forest (scikit-learn)"
+      artifact "Alembic migrations"
+    }
+    database "db\n(postgres:16-alpine)" as DB {
+      folder "procurement" {
+        artifact "9 tables"
+      }
+    }
+  }
+}
+actor User
+
+User --> FE : :5173  (HTTPS/JSON)
+FE --> BE : :8000  /api/v1  (REST + JWT)
+BE --> DB : :5432  (SQL)
+
+note right of BE
+  volume ./backend -> /app
+  runs "alembic upgrade head"
+  on startup
+end note
+note right of DB
+  volume db_data
+end note
+
+@enduml

@@ -53,7 +53,11 @@ def get_contract(contract_id: int, db: Session = Depends(get_db)):
 
 
 @router.post("/admin/risk/recompute")
-def recompute(db: Session = Depends(get_db), _admin: User = Depends(require_admin)):
+def recompute(db: Session = Depends(get_db), admin: User = Depends(require_admin)):
     """Re-score every contract (admin)."""
+    from app.services.audit import log_action
+
     n = recompute_all(db)
+    log_action(db, action="risk_recompute", user_id=admin.id, payload={"contracts": n})
+    db.commit()
     return {"recomputed": n}

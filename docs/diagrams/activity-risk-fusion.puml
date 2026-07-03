@@ -1,0 +1,45 @@
+@startuml activity-risk-fusion
+title Activity — Risk fusion (C3)
+
+start
+:gather contract context;
+
+partition "D4 rule indicators (formulae)" {
+  :single_bidder;
+  :repeated_winner;
+  :budget_overrun;
+  :delay;
+  :price_anomaly (z-score vs dept peers);
+  :rule_score = Σ indicator scores;
+}
+
+partition "T1 third-party ML" {
+  :Isolation Forest anomaly score [0,1];
+  :ml_points = round(score · 20);
+}
+
+partition "awarding-phase flags" {
+  if (awarded after exclusions?) then (yes)
+    :award_points += 10;
+  endif
+}
+
+:raw = rule_score + ml_points + award_points;
+
+if (rule_score == 0?) then (yes)
+  :cap raw at 60\n(dominance rule: ancillary signals\ncannot reach HIGH alone);
+endif
+
+:total = clip(raw, 0, 100);
+if (total <= 30) then (yes)
+  :band = LOW;
+else if (total <= 60) then (yes)
+  :band = MEDIUM;
+else
+  :band = HIGH;
+endif
+
+:build composite explanation\n(each component + its points);
+:persist Indicator rows + RiskScore;
+stop
+@enduml

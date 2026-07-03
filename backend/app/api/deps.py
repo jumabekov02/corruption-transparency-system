@@ -12,6 +12,10 @@ from app.models.user import User
 # in /docs. It pulls the token out of the "Authorization: Bearer <token>" header.
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
 
+# Same, but auto_error=False: no token => None instead of 401. Used by endpoints
+# that are public but behave differently for logged-in users (e.g. sealed bids).
+oauth2_scheme_optional = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login", auto_error=False)
+
 
 def get_current_user(
     token: str = Depends(oauth2_scheme),
@@ -35,6 +39,26 @@ def get_current_user(
     user = db.get(User, int(user_id))
     if user is None or not user.is_active:
         raise credentials_error
+    return user
+
+
+def get_optional_user(
+    token: str | None = Depends(oauth2_scheme_optional),
+    db: Session = Depends(get_db),
+) -> User | None:
+    """Like get_current_user, but anonymous callers get None instead of 401."""
+    if not token:
+        return None
+    try:
+        payload = decode_access_token(token)
+        user_id = payload.get("sub")
+        if user_id is None:
+            return None
+    except JWTError:
+        return None
+    user = db.get(User, int(user_id))
+    if user is None or not user.is_active:
+        return None
     return user
 
 

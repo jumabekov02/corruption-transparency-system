@@ -1,0 +1,35 @@
+@startuml sequence-awarding
+title Sequence — Close tender & award (C1 + C2)
+
+actor Admin
+participant "POST /tenders/{id}/close\n(tenders router)" as API
+participant "close_and_award\n(awarding_db)" as GLUE
+participant "award()\n(awarding.py)" as ENGINE
+database PostgreSQL as DB
+
+Admin -> API : close tender (admin)
+API -> DB : load tender (must be OPEN)
+API -> GLUE : close_and_award(db, tender)
+GLUE -> DB : SELECT bids (not withdrawn)
+GLUE -> GLUE : map rows -> BidInput[]
+GLUE -> ENGINE : award(estimated_value, weights, bids)
+
+group C2 — abnormally-low screening
+  ENGINE -> ENGINE : detect_abnormally_low()\n(discounts, taglio delle ali,\nthreshold = mean + k·stddev)
+end
+group C1 — MEAT ranking
+  ENGINE -> ENGINE : rank_admitted()\n(normalize, weight, rank, tie-break)
+end
+ENGINE --> GLUE : AwardOutcome(winner, results, trace)
+
+GLUE -> DB : UPDATE bids (norm, rank, excluded, status)
+GLUE -> DB : UPDATE tender (AWARDED, winning_bid_id, award_trace)
+alt a winner exists
+  GLUE -> DB : INSERT Contract (from winning bid)
+else all excluded / no bids
+  GLUE -> DB : UPDATE tender (VOID)
+end
+GLUE --> API : tender
+API --> Admin : 200 tender (status + award_trace)
+
+@enduml
