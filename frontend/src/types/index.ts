@@ -91,6 +91,20 @@ export interface Department {
   region: string | null;
 }
 
+export interface CollusionFinding {
+  contractor_a: { id: number; name: string };
+  contractor_b: { id: number; name: string };
+  co_bid_count: number;
+  pair_wins: number;
+  win_share: number;
+  rotation_index: number;
+  cover_rate: number;
+  score: number;
+  band: "low" | "notable" | "suspicious";
+  explanation: string;
+  components: { signal: string; points: number; explanation: string }[];
+}
+
 export interface DashboardSummary {
   totals: { contracts: number; high: number; medium: number; low: number };
   risk_distribution: { band: RiskBand; count: number }[];

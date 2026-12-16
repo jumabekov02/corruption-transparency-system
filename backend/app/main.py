@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.v1 import admin, auth, bids, contractors, contracts, dashboard, departments, tenders
+from app.api.v1 import admin, analysis, auth, bids, contractors, contracts, dashboard, departments, tenders
 from app.core.config import settings
 
 # The FastAPI application object. Uvicorn looks for this (app.main:app).
@@ -39,3 +39,4 @@ app.include_router(bids.router, prefix="/api/v1")
 app.include_router(contracts.router, prefix="/api/v1")
 app.include_router(dashboard.router, prefix="/api/v1")
 app.include_router(admin.router, prefix="/api/v1")
+app.include_router(analysis.router, prefix="/api/v1")
