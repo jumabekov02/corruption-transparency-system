@@ -14,6 +14,7 @@ export function Layout() {
           <Link to="/dashboard">Dashboard</Link>
           <Link to="/contracts">Contracts</Link>
           <Link to="/tenders">Tenders</Link>
+          {(role === "analyst" || role === "admin") && <Link to="/collusion">Collusion</Link>}
           {role === "admin" && <Link to="/admin">Admin</Link>}
           {role ? (
             <>

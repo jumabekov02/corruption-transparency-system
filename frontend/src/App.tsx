@@ -3,6 +3,7 @@ import { Route, Routes } from "react-router-dom";
 import { RequireAdmin } from "./auth/RequireAdmin";
 import { Layout } from "./components/Layout";
 import Admin from "./pages/Admin";
+import Collusion from "./pages/Collusion";
 import Contracts from "./pages/Contracts";
 import ContractDetail from "./pages/ContractDetail";
 import Dashboard from "./pages/Dashboard";
@@ -22,6 +23,7 @@ export default function App() {
         <Route path="/contracts/:id" element={<ContractDetail />} />
         <Route path="/tenders" element={<Tenders />} />
         <Route path="/tenders/:id" element={<TenderDetail />} />
+        <Route path="/collusion" element={<Collusion />} />
         <Route
           path="/admin"
           element={

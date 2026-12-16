@@ -1,5 +1,6 @@
 import type {
   Bid,
+  CollusionFinding,
   Contract,
   ContractDetail,
   DashboardSummary,
@@ -80,5 +81,10 @@ export async function getDepartments(): Promise<Department[]> {
 
 export async function recomputeRisk(): Promise<{ recomputed: number }> {
   const { data } = await api.post<{ recomputed: number }>("/admin/risk/recompute");
+  return data;
+}
+
+export async function getCollusion(): Promise<CollusionFinding[]> {
+  const { data } = await api.get<CollusionFinding[]>("/analysis/collusion");
   return data;
 }
